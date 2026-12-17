@@ -1,16 +1,58 @@
 
+import { useState, useEffect } from "react";
 import { useAppData } from "../context/AppDataContext";
+import { api } from "../services/api";
 
 export default function Dashboard() {
-  const { shelters, resources, globalSearch } = useAppData();
+  const { globalSearch } = useAppData();
 
-  const totalBeds = shelters.reduce((sum, s) => sum + s.capacity, 0);
-  const occupiedBeds = shelters.reduce((sum, s) => sum + s.occupied, 0);
+  const [shelters, setShelters] = useState([]);
+  const [resources, setResources] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadDashboard() {
+      try {
+        const [shelterData, resourceData] = await Promise.all([
+          api.getShelters(),
+          api.getResources(),
+        ]);
+
+        setShelters(shelterData);
+        setResources(resourceData);
+      } catch (err) {
+        setError(err.message || "Unable to load dashboard data.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadDashboard();
+  }, []);
+
+  if (loading) {
+    return <p>Loading dashboard...</p>;
+  }
+
+  const totalBeds = shelters.reduce(
+    (sum, s) => sum + s.capacity, 0
+  );
+
+  const occupiedBeds = shelters.reduce(
+    (sum, s) => sum + s.occupied, 0
+  );
+
   const availableBeds = totalBeds - occupiedBeds;
-  const lowStock = resources.filter((r) => r.quantity <= r.threshold).length;
+
+  const lowStock = resources.filter(
+    (r) => r.quantity <= r.threshold
+  ).length;
 
   const filteredShelters = shelters.filter((s) =>
-    `${s.name} ${s.location}`.toLowerCase().includes(globalSearch.toLowerCase())
+    `${s.name} ${s.location}`
+      .toLowerCase()
+      .includes(globalSearch.toLowerCase())
   );
 
   return (
@@ -20,8 +62,10 @@ export default function Dashboard() {
           <h1>Disaster Response Dashboard</h1>
           <p>Overview of shelter capacity and emergency resources.</p>
         </div>
-        <span className="demo-badge">DEMO DATA</span>
+        <span className="demo-badge">API CONNECTED</span>
       </div>
+
+      {error && <p className="feedback">{error}</p>}
 
       <div className="stats-grid">
         <Stat title="Total Shelter Capacity" value={totalBeds} />
@@ -44,12 +88,14 @@ export default function Dashboard() {
                 <strong>{shelter.name}</strong>
                 <span>{percentage}%</span>
               </div>
+
               <div className="progress-track">
                 <div
                   className="progress-fill"
                   style={{ width: `${percentage}%` }}
                 />
               </div>
+
               <small>
                 {shelter.occupied} occupied / {shelter.capacity} capacity
               </small>
@@ -60,6 +106,7 @@ export default function Dashboard() {
 
       <section className="content-card">
         <h2>Monitored Shelters</h2>
+
         {filteredShelters.length === 0 ? (
           <p>No matching shelters found.</p>
         ) : (
@@ -69,15 +116,18 @@ export default function Dashboard() {
                 <strong>{s.name}</strong>
                 <small>{s.location}</small>
               </div>
-              <span>{s.capacity - s.occupied} beds available</span>
+              <span>
+                {s.capacity - s.occupied} beds available
+              </span>
             </div>
           ))
         )}
       </section>
 
       <p className="disclaimer">
-        Demo environment: risk scores, weather conditions and emergency alerts
-        require backend and live data integration.
+        Dashboard shelter and resource information is fetched from FastAPI.
+        Risk scores, weather conditions and emergency alerts require
+        additional backend and live data integration.
       </p>
     </div>
   );

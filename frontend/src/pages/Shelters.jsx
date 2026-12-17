@@ -1,12 +1,31 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppData } from "../context/AppDataContext";
+import { api } from "../services/api";
 
 export default function Shelters() {
-  const { shelters, updateShelterOccupancy, globalSearch } = useAppData();
+  const { globalSearch } = useAppData();
+
+  const [shelters, setShelters] = useState([]);
   const [filter, setFilter] = useState("All");
   const [drafts, setDrafts] = useState({});
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadShelters() {
+      try {
+        const data = await api.getShelters();
+        setShelters(data);
+      } catch (error) {
+        setMessage("Failed to load shelters: " + error.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadShelters();
+  }, []);
 
   const filtered = shelters.filter((s) => {
     const matchesSearch = `${s.name} ${s.location}`
@@ -21,16 +40,39 @@ export default function Shelters() {
     return matchesSearch && matchesFilter;
   });
 
-  function saveOccupancy(shelter) {
-    const value = Number(drafts[shelter.id]);
+  async function saveOccupancy(shelter) {
+    const value = Number(drafts[shelter.id] ?? shelter.occupied);
 
     if (!Number.isInteger(value) || value < 0 || value > shelter.capacity) {
       setMessage(`Enter a whole number between 0 and ${shelter.capacity}.`);
       return;
     }
 
-    const success = updateShelterOccupancy(shelter.id, value);
-    setMessage(success ? "Shelter occupancy updated." : "Update failed.");
+    try {
+      const updatedShelter = await api.updateShelterOccupancy(
+        shelter.id,
+        value
+      );
+
+      setShelters((current) =>
+        current.map((item) =>
+          item.id === shelter.id ? updatedShelter : item
+        )
+      );
+
+      setDrafts((current) => ({
+        ...current,
+        [shelter.id]: value,
+      }));
+
+      setMessage("Shelter occupancy updated successfully!");
+    } catch (error) {
+      setMessage("Update failed: " + error.message);
+    }
+  }
+
+  if (loading) {
+    return <p>Loading shelters...</p>;
   }
 
   return (
@@ -40,14 +82,18 @@ export default function Shelters() {
           <h1>Shelter Management</h1>
           <p>Monitor available capacity and occupancy.</p>
         </div>
-        <span className="demo-badge">DEMO DATA</span>
+        <span className="demo-badge">API CONNECTED</span>
       </div>
 
       <div className="filter-row">
         {["All", "Available", "Full"].map((item) => (
           <button
             key={item}
-            className={filter === item ? "filter-button selected" : "filter-button"}
+            className={
+              filter === item
+                ? "filter-button selected"
+                : "filter-button"
+            }
             onClick={() => setFilter(item)}
           >
             {item}
@@ -73,18 +119,26 @@ export default function Shelters() {
               max={s.capacity}
               value={drafts[s.id] ?? s.occupied}
               onChange={(e) =>
-                setDrafts({ ...drafts, [s.id]: e.target.value })
+                setDrafts((current) => ({
+                  ...current,
+                  [s.id]: e.target.value,
+                }))
               }
             />
 
-            <button className="primary-button" onClick={() => saveOccupancy(s)}>
+            <button
+              className="primary-button"
+              onClick={() => saveOccupancy(s)}
+            >
               Save occupancy
             </button>
           </div>
         ))}
       </div>
 
-      {filtered.length === 0 && <p>No shelters match your search.</p>}
+      {filtered.length === 0 && (
+        <p>No shelters match your search.</p>
+      )}
     </div>
   );
 }

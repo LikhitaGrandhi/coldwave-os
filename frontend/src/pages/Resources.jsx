@@ -1,16 +1,41 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAppData } from "../context/AppDataContext";
+import { api } from "../services/api";
 
 export default function Resources() {
-  const { resources, transactions, updateResourceStock, globalSearch } =
-    useAppData();
+  const { globalSearch } = useAppData();
 
+  const [resources, setResources] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [selected, setSelected] = useState("");
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("Stock received");
   const [filter, setFilter] = useState("All");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadResources() {
+      try {
+        const [resourceData, transactionData] = await Promise.all([
+          api.getResources(),
+          api.getTransactions(),
+        ]);
+
+        setResources(resourceData);
+        setTransactions(transactionData);
+      } catch (err) {
+        setError(err.message || "Unable to load resources.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadResources();
+  }, []);
 
   const filtered = resources.filter((r) => {
     const matchesSearch = `${r.name} ${r.category}`
@@ -24,7 +49,7 @@ export default function Resources() {
     );
   });
 
-  function submitStock(e) {
+  async function submitStock(e) {
     e.preventDefault();
 
     const change = Number(quantity);
@@ -34,16 +59,39 @@ export default function Resources() {
       return;
     }
 
-    const signedChange = reason === "Stock received" ? change : -change;
-    const success = updateResourceStock(Number(selected), signedChange, reason);
+    setSaving(true);
+    setMessage("");
+    setError("");
 
-    setMessage(
-      success
-        ? "Inventory successfully updated."
-        : "Not enough stock or invalid entry."
-    );
+    try {
+      const result = await api.updateResourceStock(
+        Number(selected),
+        change,
+        reason
+      );
 
-    if (success) setQuantity("");
+      setResources((previous) =>
+        previous.map((r) =>
+          r.id === result.resource.id ? result.resource : r
+        )
+      );
+
+      setTransactions((previous) => [
+        result.transaction,
+        ...previous,
+      ]);
+
+      setMessage("Inventory successfully updated.");
+      setQuantity("");
+    } catch (err) {
+      setError(err.message || "Unable to update inventory.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return <p>Loading resources...</p>;
   }
 
   return (
@@ -53,14 +101,20 @@ export default function Resources() {
           <h1>Resource Management</h1>
           <p>Track emergency inventory and stock movement.</p>
         </div>
-        <span className="demo-badge">DEMO DATA</span>
+        <span className="demo-badge">API CONNECTED</span>
       </div>
+
+      {error && <p className="feedback">{error}</p>}
 
       <div className="filter-row">
         {["All", "Low Stock"].map((item) => (
           <button
             key={item}
-            className={filter === item ? "filter-button selected" : "filter-button"}
+            className={
+              filter === item
+                ? "filter-button selected"
+                : "filter-button"
+            }
             onClick={() => setFilter(item)}
           >
             {item}
@@ -75,8 +129,16 @@ export default function Resources() {
             <p>{r.category}</p>
             <h2>{r.quantity} units</h2>
             <p>Low-stock threshold: {r.threshold}</p>
-            <span className={r.quantity <= r.threshold ? "warning-text" : "success-text"}>
-              {r.quantity <= r.threshold ? "Low stock" : "Stock sufficient"}
+            <span
+              className={
+                r.quantity <= r.threshold
+                  ? "warning-text"
+                  : "success-text"
+              }
+            >
+              {r.quantity <= r.threshold
+                ? "Low stock"
+                : "Stock sufficient"}
             </span>
           </div>
         ))}
@@ -87,15 +149,23 @@ export default function Resources() {
 
         <form onSubmit={submitStock} className="stock-form">
           <label>Resource</label>
-          <select value={selected} onChange={(e) => setSelected(e.target.value)}>
+          <select
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+          >
             <option value="">Select resource</option>
             {resources.map((r) => (
-              <option key={r.id} value={r.id}>{r.name}</option>
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
             ))}
           </select>
 
           <label>Action</label>
-          <select value={reason} onChange={(e) => setReason(e.target.value)}>
+          <select
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          >
             <option>Stock received</option>
             <option>Stock distributed</option>
           </select>
@@ -110,7 +180,9 @@ export default function Resources() {
             placeholder="Enter quantity"
           />
 
-          <button className="primary-button">Update stock</button>
+          <button className="primary-button" disabled={saving}>
+            {saving ? "Updating..." : "Update stock"}
+          </button>
         </form>
 
         {message && <p className="feedback">{message}</p>}
@@ -118,6 +190,7 @@ export default function Resources() {
 
       <section className="content-card">
         <h2>Recent Stock Transactions</h2>
+
         {transactions.length === 0 ? (
           <p>No transactions recorded yet.</p>
         ) : (
@@ -127,7 +200,10 @@ export default function Resources() {
                 <strong>{t.resourceName}</strong>
                 <small>{t.reason}</small>
               </div>
-              <span>{t.change > 0 ? "+" : ""}{t.change}</span>
+              <span>
+                {t.change > 0 ? "+" : ""}
+                {t.change}
+              </span>
             </div>
           ))
         )}
