@@ -1,61 +1,60 @@
 
-import {
-  LayoutDashboard,
-  Map,
-  Building2,
-  Package,
-  Brain,
-  Snowflake,
-  Settings
-} from "lucide-react";
-
 const menuItems = [
-  { name: "Dashboard", icon: LayoutDashboard },
-  { name: "Risk Analysis", icon: Map },
-  { name: "Shelters", icon: Building2 },
-  { name: "Resources", icon: Package },
-  { name: "AI Insights", icon: Brain }
+  { name: "Dashboard", icon: "◫" },
+  { name: "Risk Analysis", icon: "⚠" },
+  { name: "Shelters", icon: "⌂" },
+  { name: "Resources", icon: "▤" },
+  { name: "AI Insights", icon: "✧" },
 ];
 
-function Sidebar({ activePage, onNavigate }) {
+export default function Sidebar({
+  activePage,
+  setActivePage,
+  menuOpen,
+  setMenuOpen,
+}) {
+  function navigate(name) {
+    setActivePage(name);
+    setMenuOpen(false);
+  }
+
   return (
-    <aside className="sidebar">
-      <div className="logo">
-        <Snowflake size={30} color="#38bdf8" />
-        <div>
-          <h2>ColdWave OS</h2>
-          <span>DISASTER COMMAND</span>
+    <>
+      {menuOpen && (
+        <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />
+      )}
+
+      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+        <div className="brand">
+          <span className="brand-icon">❄</span>
+          <div>
+            <h2>ColdWave OS</h2>
+            <small>Disaster Management</small>
+          </div>
         </div>
-      </div>
 
-      <p className="menu-title">MAIN MENU</p>
+        <p className="menu-label">WORKSPACE</p>
 
-      <nav>
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-
-          return (
+        <nav>
+          {menuItems.map((item) => (
             <button
               key={item.name}
-              type="button"
-              className={`menu-item ${
+              className={`nav-item ${
                 activePage === item.name ? "active" : ""
               }`}
-              onClick={() => onNavigate(item.name)}
+              onClick={() => navigate(item.name)}
             >
-              <Icon size={20} />
-              <span>{item.name}</span>
+              <span>{item.icon}</span>
+              {item.name}
             </button>
-          );
-        })}
-      </nav>
+          ))}
+        </nav>
 
-      <div className="sidebar-bottom">
-        <Settings size={19} />
-        <span>Settings</span>
-      </div>
-    </aside>
+        <div className="sidebar-footer">
+          <span className="status-dot" />
+          Demo environment
+        </div>
+      </aside>
+    </>
   );
 }
-
-export default Sidebar;

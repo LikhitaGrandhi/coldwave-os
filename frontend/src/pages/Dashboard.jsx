@@ -1,125 +1,93 @@
 
-import StatCard from "../components/StatCard";
-import { AlertTriangle, MapPin } from "lucide-react";
+import { useAppData } from "../context/AppDataContext";
 
-const neighbourhoods = [
-  { name: "North Zone", risk: "Critical", score: 89 },
-  { name: "East Zone", risk: "High", score: 76 },
-  { name: "Central Zone", risk: "Moderate", score: 54 },
-  { name: "South Zone", risk: "Low", score: 28 },
-];
+export default function Dashboard() {
+  const { shelters, resources, globalSearch } = useAppData();
 
-function Dashboard() {
+  const totalBeds = shelters.reduce((sum, s) => sum + s.capacity, 0);
+  const occupiedBeds = shelters.reduce((sum, s) => sum + s.occupied, 0);
+  const availableBeds = totalBeds - occupiedBeds;
+  const lowStock = resources.filter((r) => r.quantity <= r.threshold).length;
+
+  const filteredShelters = shelters.filter((s) =>
+    `${s.name} ${s.location}`.toLowerCase().includes(globalSearch.toLowerCase())
+  );
+
   return (
-    <div className="dashboard">
-
-      <div className="dashboard-heading">
+    <div>
+      <div className="page-heading">
         <div>
-          <h1>City Overview</h1>
-          <p>Current cold-wave situation across monitored areas.</p>
+          <h1>Disaster Response Dashboard</h1>
+          <p>Overview of shelter capacity and emergency resources.</p>
         </div>
-
-        <span className="demo-label">DEMO DATA</span>
+        <span className="demo-badge">DEMO DATA</span>
       </div>
 
       <div className="stats-grid">
-        <StatCard
-          title="Monitored Areas"
-          value="12"
-          subtitle="Neighbourhoods tracked"
-          color="blue"
-        />
-
-        <StatCard
-          title="High Risk Areas"
-          value="4"
-          subtitle="Require immediate attention"
-          color="red"
-        />
-
-        <StatCard
-          title="Available Shelters"
-          value="8"
-          subtitle="Out of 10 registered shelters"
-          color="green"
-        />
-
-        <StatCard
-          title="Blankets Available"
-          value="1,250"
-          subtitle="Across all storage centres"
-          color="orange"
-        />
+        <Stat title="Total Shelter Capacity" value={totalBeds} />
+        <Stat title="Occupied Beds" value={occupiedBeds} />
+        <Stat title="Available Beds" value={availableBeds} />
+        <Stat title="Low Stock Items" value={lowStock} />
       </div>
 
-      <div className="dashboard-grid">
+      <section className="content-card">
+        <h2>Shelter Occupancy</h2>
 
-        <section className="panel">
-          <div className="panel-heading">
-            <h3>Neighbourhood Risk Status</h3>
-            <span>Risk score / 100</span>
-          </div>
+        {shelters.map((shelter) => {
+          const percentage = Math.round(
+            (shelter.occupied / shelter.capacity) * 100
+          );
 
-          <div className="risk-table">
-            <div className="risk-row table-header">
-              <span>Neighbourhood</span>
-              <span>Risk score</span>
-              <span>Status</span>
-            </div>
-
-            {neighbourhoods.map((area) => (
-              <div className="risk-row" key={area.name}>
-                <span>{area.name}</span>
-                <span>{area.score}</span>
-                <span>
-                  <span className={`risk-badge ${area.risk.toLowerCase()}`}>
-                    {area.risk}
-                  </span>
-                </span>
+          return (
+            <div className="occupancy-item" key={shelter.id}>
+              <div className="between">
+                <strong>{shelter.name}</strong>
+                <span>{percentage}%</span>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="panel alerts-panel">
-          <div className="panel-heading">
-            <h3>Recent Alerts</h3>
-            <AlertTriangle size={19} color="#d97706" />
-          </div>
-
-          <div className="alert-item">
-            <AlertTriangle size={18} color="#dc2626" />
-            <div>
-              <h4>Critical risk detected</h4>
-              <p>North Zone needs immediate attention.</p>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${percentage}%` }}
+                />
+              </div>
+              <small>
+                {shelter.occupied} occupied / {shelter.capacity} capacity
+              </small>
             </div>
-          </div>
+          );
+        })}
+      </section>
 
-          <div className="alert-item">
-            <MapPin size={18} color="#d97706" />
-            <div>
-              <h4>Shelter capacity warning</h4>
-              <p>East Zone shelter is nearing capacity.</p>
+      <section className="content-card">
+        <h2>Monitored Shelters</h2>
+        {filteredShelters.length === 0 ? (
+          <p>No matching shelters found.</p>
+        ) : (
+          filteredShelters.map((s) => (
+            <div className="list-row" key={s.id}>
+              <div>
+                <strong>{s.name}</strong>
+                <small>{s.location}</small>
+              </div>
+              <span>{s.capacity - s.occupied} beds available</span>
             </div>
-          </div>
+          ))
+        )}
+      </section>
 
-          <div className="alert-item">
-            <AlertTriangle size={18} color="#d97706" />
-            <div>
-              <h4>Resource shortage</h4>
-              <p>Additional blankets may be required.</p>
-            </div>
-          </div>
-        </section>
-
-      </div>
-
-      <p className="data-note">
-        Note: All displayed values are illustrative sample data for the prototype.
+      <p className="disclaimer">
+        Demo environment: risk scores, weather conditions and emergency alerts
+        require backend and live data integration.
       </p>
-
     </div>
   );
 }
 
-export default Dashboard;
+function Stat({ title, value }) {
+  return (
+    <div className="stat-card">
+      <p>{title}</p>
+      <h2>{value}</h2>
+    </div>
+  );
+}

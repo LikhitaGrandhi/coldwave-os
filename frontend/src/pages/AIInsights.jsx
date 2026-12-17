@@ -1,117 +1,124 @@
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useAppData } from "../context/AppDataContext";
 
-const initialInsights = [
-  {
-    id: 1,
-    priority: "Critical",
-    title: "High cold-wave risk",
-    area: "North Zone",
-    recommendation: "Prioritise vulnerable residents and verify nearby shelter capacity.",
-  },
-  {
-    id: 2,
-    priority: "High",
-    title: "Shelter capacity warning",
-    area: "East Zone",
-    recommendation: "Review alternative shelter availability before accepting more residents.",
-  },
-  {
-    id: 3,
-    priority: "Moderate",
-    title: "Resource distribution",
-    area: "Central Zone",
-    recommendation: "Review blanket and food-kit stock before the next distribution.",
-  },
-];
+export default function AIInsights() {
+  const {
+    shelters,
+    resources,
+    reviewedInsights,
+    markInsightReviewed,
+    globalSearch,
+  } = useAppData();
 
-function AIInsights() {
-  const [insights, setInsights] = useState(initialInsights);
-  const [completed, setCompleted] = useState([]);
+  const [filter, setFilter] = useState("All");
 
-  const toggleCompleted = (id) => {
-    setCompleted((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id]
+  const insights = useMemo(() => {
+    const items = [];
+
+    shelters.forEach((s) => {
+      const occupancy = s.occupied / s.capacity;
+
+      if (occupancy >= 1) {
+        items.push({
+          id: `shelter-${s.id}`,
+          priority: "High",
+          title: `${s.name} is full`,
+          explanation: "No remaining beds are available in this demo record.",
+          action: "Review nearby shelter capacity and possible redistribution.",
+        });
+      } else if (occupancy >= 0.8) {
+        items.push({
+          id: `shelter-${s.id}`,
+          priority: "Moderate",
+          title: `${s.name} is nearing capacity`,
+          explanation: "More than 80% of the recorded shelter capacity is occupied.",
+          action: "Monitor incoming demand and prepare additional capacity.",
+        });
+      }
+    });
+
+    resources.forEach((r) => {
+      if (r.quantity <= r.threshold) {
+        items.push({
+          id: `resource-${r.id}`,
+          priority: "High",
+          title: `${r.name} stock is low`,
+          explanation: `Recorded stock is ${r.quantity}; the threshold is ${r.threshold}.`,
+          action: "Review replenishment requirements.",
+        });
+      }
+    });
+
+    return items;
+  }, [shelters, resources]);
+
+  const filtered = insights.filter((item) => {
+    const matchesSearch = `${item.title} ${item.explanation}`
+      .toLowerCase()
+      .includes(globalSearch.toLowerCase());
+
+    return (
+      matchesSearch &&
+      (filter === "All" || item.priority === filter)
     );
-  };
-
-  const priorityClass = (priority) => {
-    if (priority === "Critical") return "critical";
-    if (priority === "High") return "high";
-    return "moderate";
-  };
+  });
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-heading">
+    <div>
+      <div className="page-heading">
         <div>
-          <h1>AI Decision Support</h1>
-          <p>Review emergency warnings and recommended actions.</p>
+          <h1>AI Insights</h1>
+          <p>Rule-based observations generated from demo shelter and stock records.</p>
         </div>
-        <span className="demo-label">DEMO MODE</span>
+        <span className="demo-badge">DEMO RULES</span>
       </div>
 
-      <div className="stats-grid">
-        <div className="stat-card">
-          <p>Total Recommendations</p>
-          <h2>{insights.length}</h2>
-        </div>
-
-        <div className="stat-card">
-          <p>Critical Alerts</p>
-          <h2>
-            {insights.filter((item) => item.priority === "Critical").length}
-          </h2>
-        </div>
-
-        <div className="stat-card">
-          <p>Actions Completed</p>
-          <h2>{completed.length}</h2>
-        </div>
-      </div>
-
-      <div className="panel">
-        <div className="panel-heading">
-          <h3>Emergency Recommendations</h3>
-          <span>Review required</span>
-        </div>
-
-        {insights.map((item) => (
-          <div className="insight-card" key={item.id}>
-            <div className="insight-top">
-              <span className={`risk-badge ${priorityClass(item.priority)}`}>
-                {item.priority}
-              </span>
-
-              <span className="insight-area">{item.area}</span>
-            </div>
-
-            <h3>{item.title}</h3>
-            <p>{item.recommendation}</p>
-
-            <button
-              className={`complete-button ${
-                completed.includes(item.id) ? "completed" : ""
-              }`}
-              onClick={() => toggleCompleted(item.id)}
-            >
-              {completed.includes(item.id)
-                ? "Marked as Reviewed"
-                : "Mark as Reviewed"}
-            </button>
-          </div>
+      <div className="filter-row">
+        {["All", "High", "Moderate"].map((item) => (
+          <button
+            key={item}
+            className={filter === item ? "filter-button selected" : "filter-button"}
+            onClick={() => setFilter(item)}
+          >
+            {item}
+          </button>
         ))}
       </div>
 
-      <p className="data-note">
-        These are illustrative recommendations for demonstration only.
-        They are not generated by an AI model or connected to live emergency
-        data yet. Real recommendations will come from the backend.
+      {filtered.map((item) => (
+        <section className="content-card insight-card" key={item.id}>
+          <div className="between">
+            <h2>{item.title}</h2>
+            <span className={item.priority === "High" ? "warning-text" : "success-text"}>
+              {item.priority}
+            </span>
+          </div>
+
+          <p>{item.explanation}</p>
+          <p><strong>Suggested action:</strong> {item.action}</p>
+
+          <button
+            className="secondary-button"
+            disabled={reviewedInsights.includes(item.id)}
+            onClick={() => markInsightReviewed(item.id)}
+          >
+            {reviewedInsights.includes(item.id) ? "Reviewed" : "Mark as reviewed"}
+          </button>
+        </section>
+      ))}
+
+      {filtered.length === 0 && (
+        <section className="content-card">
+          <p>No matching insights. There are currently no observations for this filter.</p>
+        </section>
+      )}
+
+      <p className="disclaimer">
+        These are deterministic demo rules, not an AI model or emergency
+        instructions. Backend intelligence and validated recommendations
+        will be integrated later.
       </p>
     </div>
   );
 }
-
-export default AIInsights;

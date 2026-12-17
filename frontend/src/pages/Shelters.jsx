@@ -1,146 +1,90 @@
+
 import { useState } from "react";
+import { useAppData } from "../context/AppDataContext";
 
-const initialShelters = [
-  {
-    id: 1,
-    name: "North Community Centre",
-    area: "North Zone",
-    capacity: 100,
-    occupied: 72,
-  },
-  {
-    id: 2,
-    name: "East Relief Shelter",
-    area: "East Zone",
-    capacity: 80,
-    occupied: 80,
-  },
-  {
-    id: 3,
-    name: "Central Public Hall",
-    area: "Central Zone",
-    capacity: 120,
-    occupied: 65,
-  },
-];
+export default function Shelters() {
+  const { shelters, updateShelterOccupancy, globalSearch } = useAppData();
+  const [filter, setFilter] = useState("All");
+  const [drafts, setDrafts] = useState({});
+  const [message, setMessage] = useState("");
 
-function Shelters() {
-  const [shelters, setShelters] = useState(initialShelters);
+  const filtered = shelters.filter((s) => {
+    const matchesSearch = `${s.name} ${s.location}`
+      .toLowerCase()
+      .includes(globalSearch.toLowerCase());
 
-  const updateOccupancy = (id, value) => {
-    const occupied = Number(value);
+    const matchesFilter =
+      filter === "All" ||
+      (filter === "Available" && s.occupied < s.capacity) ||
+      (filter === "Full" && s.occupied === s.capacity);
 
-    setShelters((previous) =>
-      previous.map((shelter) =>
-        shelter.id === id &&
-        occupied >= 0 &&
-        occupied <= shelter.capacity
-          ? { ...shelter, occupied }
-          : shelter
-      )
-    );
-  };
+    return matchesSearch && matchesFilter;
+  });
 
-  const totalCapacity = shelters.reduce(
-    (sum, shelter) => sum + shelter.capacity,
-    0
-  );
+  function saveOccupancy(shelter) {
+    const value = Number(drafts[shelter.id]);
 
-  const totalOccupied = shelters.reduce(
-    (sum, shelter) => sum + shelter.occupied,
-    0
-  );
+    if (!Number.isInteger(value) || value < 0 || value > shelter.capacity) {
+      setMessage(`Enter a whole number between 0 and ${shelter.capacity}.`);
+      return;
+    }
+
+    const success = updateShelterOccupancy(shelter.id, value);
+    setMessage(success ? "Shelter occupancy updated." : "Update failed.");
+  }
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-heading">
+    <div>
+      <div className="page-heading">
         <div>
           <h1>Shelter Management</h1>
-          <p>Monitor shelter capacity and available beds.</p>
+          <p>Monitor available capacity and occupancy.</p>
         </div>
-        <span className="demo-label">DEMO DATA</span>
+        <span className="demo-badge">DEMO DATA</span>
       </div>
 
-      <div className="stats-grid">
-        <div className="stat-card">
-          <p>Total Shelters</p>
-          <h2>{shelters.length}</h2>
-        </div>
-
-        <div className="stat-card">
-          <p>Total Capacity</p>
-          <h2>{totalCapacity}</h2>
-        </div>
-
-        <div className="stat-card">
-          <p>Occupied Beds</p>
-          <h2>{totalOccupied}</h2>
-        </div>
-
-        <div className="stat-card">
-          <p>Available Beds</p>
-          <h2>{totalCapacity - totalOccupied}</h2>
-        </div>
+      <div className="filter-row">
+        {["All", "Available", "Full"].map((item) => (
+          <button
+            key={item}
+            className={filter === item ? "filter-button selected" : "filter-button"}
+            onClick={() => setFilter(item)}
+          >
+            {item}
+          </button>
+        ))}
       </div>
 
-      <div className="panel">
-        <div className="panel-heading">
-          <h3>Registered Shelters</h3>
-          <span>{shelters.length} locations</span>
-        </div>
+      {message && <p className="feedback">{message}</p>}
 
-        {shelters.map((shelter) => {
-          const available = shelter.capacity - shelter.occupied;
-          const full = available === 0;
+      <div className="card-grid">
+        {filtered.map((s) => (
+          <div className="content-card" key={s.id}>
+            <h2>{s.name}</h2>
+            <p>{s.location}</p>
+            <p>Capacity: {s.capacity}</p>
+            <p>Occupied: {s.occupied}</p>
+            <p>Available: {s.capacity - s.occupied}</p>
 
-          return (
-            <div className="shelter-row" key={shelter.id}>
-              <div>
-                <h3>{shelter.name}</h3>
-                <p>{shelter.area}</p>
-              </div>
+            <label>Update occupied beds</label>
+            <input
+              type="number"
+              min="0"
+              max={s.capacity}
+              value={drafts[s.id] ?? s.occupied}
+              onChange={(e) =>
+                setDrafts({ ...drafts, [s.id]: e.target.value })
+              }
+            />
 
-              <div>
-                <p>Capacity</p>
-                <strong>{shelter.capacity}</strong>
-              </div>
-
-              <div>
-                <p>Occupied</p>
-                <strong>{shelter.occupied}</strong>
-              </div>
-
-              <div>
-                <p>Available</p>
-                <strong>{available}</strong>
-              </div>
-
-              <span className={`risk-badge ${full ? "critical" : "low"}`}>
-                {full ? "Full" : "Available"}
-              </span>
-
-              <input
-                type="number"
-                min="0"
-                max={shelter.capacity}
-                value={shelter.occupied}
-                aria-label={`Occupied beds at ${shelter.name}`}
-                onChange={(event) =>
-                  updateOccupancy(shelter.id, event.target.value)
-                }
-              />
-            </div>
-          );
-        })}
+            <button className="primary-button" onClick={() => saveOccupancy(s)}>
+              Save occupancy
+            </button>
+          </div>
+        ))}
       </div>
 
-      <p className="data-note">
-        Demo records only. Occupancy updates are temporary and will reset
-        when the page reloads. Backend integration will make these updates
-        persistent.
-      </p>
+      {filtered.length === 0 && <p>No shelters match your search.</p>}
     </div>
   );
 }
-
-export default Shelters;
