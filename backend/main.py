@@ -9,9 +9,11 @@ from routes.auth import router as auth_router
 from routes.neighbourhoods import router as neighbourhood_router
 from routes.shelters import router as shelter_router
 from routes.resources import router as resources_router
+from routes.allocation import router as allocation_router
 
 
 app = FastAPI(title="ColdWave OS API")
+
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -38,26 +40,41 @@ def home():
     }
 
 
+# Authentication routes
 app.include_router(
     auth_router,
     prefix="/auth",
     tags=["Authentication"]
 )
 
+
+# Neighbourhood routes
 app.include_router(
     neighbourhood_router,
     prefix="/api/neighbourhoods",
     tags=["Neighbourhoods"]
 )
 
+
+# Shelter routes
 app.include_router(
     shelter_router,
     prefix="/api/shelters",
     tags=["Shelters"]
 )
 
+
+# Resource management routes
 app.include_router(
     resources_router,
     prefix="/api/resources",
     tags=["Resources"]
+)
+
+
+# Intelligent resource allocation routes
+app.include_router(
+    allocation_router,
+    prefix="/api/allocation",
+    tags=["Resource Allocation"]
 )
