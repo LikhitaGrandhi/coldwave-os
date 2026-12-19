@@ -1,9 +1,9 @@
-
 const menuItems = [
   { name: "Dashboard", icon: "◫" },
   { name: "Risk Analysis", icon: "⚠" },
   { name: "Shelters", icon: "⌂" },
   { name: "Resources", icon: "▤" },
+  { name: "Resource Allocation", icon: "⇄" },
   { name: "AI Insights", icon: "✧" },
 ];
 

@@ -25,3 +25,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Database certificates
+backend/certs/
+
+# Local database backups
+backend/coldwave_backup_*.json
+backend/backups/

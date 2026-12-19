@@ -54,8 +54,20 @@ export const api = {
       body: JSON.stringify({ quantity, reason }),
     }),
 
+  updateShelterOccupancy: (id, occupied) =>
+  apiRequest(`/api/shelters/${id}/occupancy`, {
+    method: "PUT",
+    body: JSON.stringify({ occupied }),
+  }),
+
   calculateAllocation: (data) =>
     apiRequest("/api/allocation/calculate", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+    reallocateAllocation: (data) =>
+    apiRequest("/api/allocation/reallocate", {
       method: "POST",
       body: JSON.stringify(data),
     }),

@@ -12,6 +12,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import { api } from "./services/api";
 import "./App.css";
+import ResourceAllocation from "./pages/ResourceAllocation";
 
 function AppContent() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -62,6 +63,7 @@ function AppContent() {
     Shelters: <Shelters />,
     Resources: <Resources />,
     "AI Insights": <AIInsights />,
+    "Resource Allocation": <ResourceAllocation />,
   };
 
   if (checkingAuth) {

@@ -1,13 +1,15 @@
-
 import json
 import boto3
 import os
 
 from datetime import datetime, timezone
+from pathlib import Path
 from dotenv import load_dotenv
 from botocore.exceptions import ClientError
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent
+ENV_FILE = BASE_DIR / ".env"
+load_dotenv(dotenv_path=ENV_FILE, override=False)
 
 def create_backup(data: dict):
     """Generate a timestamped JSON backup locally."""
