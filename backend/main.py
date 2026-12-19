@@ -10,6 +10,7 @@ from routes.neighbourhoods import router as neighbourhood_router
 from routes.shelters import router as shelter_router
 from routes.resources import router as resources_router
 from routes.allocation import router as allocation_router
+from routes.backup import router as backup_router
 
 
 app = FastAPI(title="ColdWave OS API")
@@ -77,4 +78,11 @@ app.include_router(
     allocation_router,
     prefix="/api/allocation",
     tags=["Resource Allocation"]
+)
+
+# Backup management routes
+app.include_router(
+    backup_router,
+    prefix="/api/backup",
+    tags=["Backup"]
 )
