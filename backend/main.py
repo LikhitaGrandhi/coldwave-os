@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -25,7 +24,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "https://coldwave-os.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -37,7 +37,7 @@ app.add_middleware(
 def home():
     return {
         "message": "ColdWave OS Backend is running!",
-        "database": "MySQL Connected"
+        "database": "MySQL Connected",
     }
 
 
@@ -45,7 +45,7 @@ def home():
 app.include_router(
     auth_router,
     prefix="/auth",
-    tags=["Authentication"]
+    tags=["Authentication"],
 )
 
 
@@ -53,7 +53,7 @@ app.include_router(
 app.include_router(
     neighbourhood_router,
     prefix="/api/neighbourhoods",
-    tags=["Neighbourhoods"]
+    tags=["Neighbourhoods"],
 )
 
 
@@ -61,7 +61,7 @@ app.include_router(
 app.include_router(
     shelter_router,
     prefix="/api/shelters",
-    tags=["Shelters"]
+    tags=["Shelters"],
 )
 
 
@@ -69,7 +69,7 @@ app.include_router(
 app.include_router(
     resources_router,
     prefix="/api/resources",
-    tags=["Resources"]
+    tags=["Resources"],
 )
 
 
@@ -77,12 +77,13 @@ app.include_router(
 app.include_router(
     allocation_router,
     prefix="/api/allocation",
-    tags=["Resource Allocation"]
+    tags=["Resource Allocation"],
 )
+
 
 # Backup management routes
 app.include_router(
     backup_router,
     prefix="/api/backup",
-    tags=["Backup"]
+    tags=["Backup"],
 )
